@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Network Traffic Analyzer</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- Hero -->
+  <header class="hero border-bottom">
+    <div class="container-fluid hero-inner">
+      <div class="d-flex align-items-center gap-3">
+        <div class="app-mark d-flex align-items-center justify-content-center"><i class="bi bi-activity"></i></div>
+        <div>
+          <h1 class="h4 mb-1">Network Traffic Analyzer</h1>
+          <div class="text-muted small">Live capture or upload PCAPs. Filter. Inspect. Export.</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <button id="helpBtn" class="btn btn-outline-info btn-sm" title="Quick Tour"><i class="bi bi-question-circle"></i></button>
+        <div class="form-check form-switch m-0">
+          <input class="form-check-input" type="checkbox" role="switch" id="autoRefresh" checked />
+          <label class="form-check-label small" for="autoRefresh">Auto</label>
+        </div>
+    
+      </div>
+    </div>
+  </header>
+
+  <!-- Ribbon -->
+  <div id="ribbon" class="ribbon">
+    <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-3 py-2">
+      <div class="d-flex flex-wrap gap-3 ribbon-steps">
+        <span><span class="step">1</span> Choose <b>Live</b> or <b>Upload</b></span>
+        <span><span class="step">2</span> Live: pick <b>Interface</b> → <b>Probe</b> → <b>Start</b></span>
+        <span><span class="step">3</span> Upload <b>.pcap/.pcapng</b> to analyze</span>
+        <span><span class="step">4</span> Use <b>BPF</b> and <b>IP search</b></span>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="tourBtn" class="btn btn-primary btn-sm"><i class="bi bi-magic"></i> Quick Tour</button>
+        <button id="dismissRibbon" class="btn btn-outline-secondary btn-sm">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container-fluid my-3">
+    <div class="row g-3">
+      <!-- Left -->
+      <div class="col-xxl-9 col-lg-8">
+        <!-- Controls -->
+        <div class="card glass" id="controlsCard">
+          <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div class="flex-grow-1 row g-3">
+              <div class="col-md-3" id="ifaceGroup">
+                <label class="form-label">Interface (Live)</label>
+                <select id="iface" class="form-select" title="Recommended interface is preselected"></select>
+                <div class="form-text">Use Probe to verify permissions.</div>
+              </div>
+              <div class="col-md-3" id="sessionGroup">
+                <label class="form-label">Session (Upload)</label>
+                <select id="sessionSelect" class="form-select">
+                  <option value="">Live</option>
+                </select>
+                <div class="form-text">Uploaded sessions appear here.</div>
+              </div>
+              <div class="col-md-3" id="bpfGroup">
+                <label class="form-label">Filter (BPF)</label>
+                <input id="bpf" class="form-control" placeholder="tcp or port 53" />
+                <div class="form-text">Applied when Live capture starts.</div>
+              </div>
+              <div class="col-md-3" id="searchGroup">
+                <label class="form-label">Search IP</label>
+                <input id="searchIp" class="form-control" placeholder="e.g., 192.168.1.10" />
+                <div class="form-text">Client-side table filter.</div>
+              </div>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="startBtn" class="btn btn-primary"><i class="bi bi-play-fill"></i> Start</button>
+              <button id="stopBtn" class="btn btn-outline-danger"><i class="bi bi-stop-fill"></i> Stop</button>
+              <button id="probeBtn" class="btn btn-outline-info"><i class="bi bi-search"></i> Probe</button>
+              <button id="clearBtn" class="btn btn-outline-secondary"><i class="bi bi-trash3"></i> Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload -->
+        <div class="card glass mt-3" id="uploadCard">
+          <div class="card-body d-flex flex-wrap align-items-end gap-3">
+            <div class="flex-grow-1">
+              <label class="form-label">Upload PCAP/PCAPNG</label>
+              <input id="pcapFile" type="file" class="form-control" accept=".pcap,.pcapng,.cap" />
+              <div class="form-text">Max 200MB.</div>
+            </div>
+            <div class="d-flex gap-2">
+              <button id="uploadBtn" class="btn btn-success"><i class="bi bi-upload"></i> Upload</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analytics: Doughnut + Talkers -->
+        <div class="card glass mt-3" id="analyticsCard">
+          <div class="card-body">
+            <div class="row g-3 align-items-start">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div class="fw-semibold">Protocol Distribution</div>
+                  <div class="small text-muted">Live / Session</div>
+                </div>
+                <div class="chart-sm mt-2"><canvas id="protocolChart" height="180"></canvas></div>
+              </div>
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div class="fw-semibold">Top Talkers</div>
+                  <div class="small text-muted">By packet count</div>
+                </div>
+                <div class="table-responsive mt-2">
+                  <table class="table table-sm table-hover align-middle">
+                    <thead><tr><th style="width:60%">IP</th><th class="text-end">Packets</th></tr></thead>
+                    <tbody id="talkersTable"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Packets table -->
+        <div class="card glass mt-3" id="tableCard">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="btn-group" role="group">
+                <input type="checkbox" class="btn-check proto" id="protoTCP" checked />
+                <label class="btn btn-outline-primary btn-sm" for="protoTCP">TCP</label>
+                <input type="checkbox" class="btn-check proto" id="protoUDP" checked />
+                <label class="btn btn-outline-primary btn-sm" for="protoUDP">UDP</label>
+                <input type="checkbox" class="btn-check proto" id="protoICMP" checked />
+                <label class="btn btn-outline-primary btn-sm" for="protoICMP">ICMP</label>
+                <input type="checkbox" class="btn-check proto" id="protoOTHER" checked />
+                <label class="btn btn-outline-primary btn-sm" for="protoOTHER">OTHER</label>
+              </div>
+              <button id="exportBtn" type="button" class="btn btn-sm btn-outline-dark"><i class="bi bi-download"></i> Export CSV</button>
+            </div>
+            <div class="table-responsive table-container">
+              <table class="table table-sm table-hover align-middle">
+                <thead>
+                  <tr>
+                    <th style="width:140px">Time</th>
+                    <th>Src</th>
+                    <th>Dst</th>
+                    <th style="width:90px">Proto</th>
+                    <th style="width:80px">Len</th>
+                  </tr>
+                </thead>
+                <tbody id="packetTable"></tbody>
+              </table>
+            </div>
+            <div id="emptyState" class="empty-state d-none">
+              <i class="bi bi-binoculars"></i>
+              <div>No packets yet.</div>
+              <small class="text-muted">Start Live or Upload a PCAP.</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right -->
+      <div class="col-xxl-3 col-lg-4">
+        <div class="card glass" id="kpiCard">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="kpi-title">Total Packets</div>
+              <i class="bi bi-hdd-network fs-5"></i>
+            </div>
+            <div id="statTotal" class="kpi-value value-strong">0</div>
+            <div class="small text-muted">Since selected source</div>
+          </div>
+        </div>
+        <div class="card glass mt-3">
+          <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <div class="kpi-title">Packets / Sec</div>
+              <i class="bi bi-lightning-charge fs-5"></i>
+            </div>
+            <div id="statPps" class="kpi-value value-strong">0</div>
+            <div class="chart-container mt-2"><canvas id="ppsChart" height="130"></canvas></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Tour modal -->
+  <div class="modal fade" id="tourModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-magic"></i> Quick Tour</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body small">
+          <ol class="mb-0">
+            <li>Use <b>Interface</b> for live capture. Probe to confirm permissions.</li>
+            <li>Or upload a <b>.pcap/.pcapng</b> and select the session.</li>
+            <li>Apply <b>BPF</b> filters like <code>tcp</code>, <code>port 80</code>, <code>host 8.8.8.8</code>.</li>
+            <li>Filter table with <b>Search IP</b>. Export to CSV.</li>
+          </ol>
+        </div>
+        <div class="modal-footer">
+          <button id="tourHighlightBtn" type="button" class="btn btn-primary">Highlight key areas</button>
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

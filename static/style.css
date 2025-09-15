@@ -1,0 +1,80 @@
+/* Light theme default */
+body {
+  --bg: #f7f9fc;
+  --fg: #0f172a;
+  --muted: #6b7280;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --border: #e5e7eb;
+  --accent: #2f81f7;
+  --accent-weak: #1b4da8;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+
+* { transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+
+/* Hero */
+.hero {
+  background:
+    radial-gradient(1200px 300px at 0% 0%, color-mix(in oklab, var(--accent) 22%, transparent), transparent),
+    radial-gradient(1200px 300px at 100% 0%, rgba(139,92,246,.18), transparent),
+    var(--panel);
+}
+.hero-inner { display:flex; justify-content:space-between; align-items:center; padding:.9rem 0; }
+.app-mark { width:42px; height:42px; border-radius:12px; background:rgba(47,129,247,.12); color:var(--accent); font-size:22px; }
+
+/* Ribbon */
+.ribbon { background: rgba(47,129,247,0.08); border-bottom: 1px solid var(--border); }
+.ribbon .step {
+  display:inline-block; width:20px; height:20px; border-radius:6px;
+  background:var(--accent); color:#fff; text-align:center; line-height:20px; font-weight:700; margin-right:6px;
+}
+.ribbon-steps { color: var(--fg); }
+
+/* Cards */
+.card.glass {
+  background: linear-gradient(180deg, var(--card), color-mix(in oklab, var(--card) 85%, transparent));
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 16px rgba(0,0,0,.08);
+  border-radius: 16px;
+}
+.text-muted { color: var(--muted) !important; }
+.kpi-title { font-size: .9rem; color: var(--muted); }
+.kpi-value { font-size: 2rem; font-weight: 700; }
+.value-strong { color: var(--fg); font-weight: 800; letter-spacing: .2px; }
+
+/* Inputs */
+.form-control, .form-select {
+  background: color-mix(in oklab, var(--card) 92%, #0000);
+  color: var(--fg);
+  border-color: var(--border);
+}
+.form-control::placeholder { color: color-mix(in oklab, var(--muted) 85%, #0000); }
+
+/* Buttons */
+.btn-outline-primary { border-color: var(--accent); color: var(--fg); }
+.btn-outline-primary:hover { background: var(--accent-weak); border-color: var(--accent-weak); }
+.btn-outline-secondary { color: var(--fg); border-color: var(--border); }
+
+/* Tables */
+.table { color: var(--fg); }
+.table thead th { color: var(--muted); }
+.table-container { max-height: 420px; overflow: auto; }
+body.dark-mode .table tbody td { color: var(--fg); }
+
+/* Charts */
+.chart-container { position: relative; }
+.chart-sm { max-width: 360px; margin: 0 auto; }
+@media (max-width: 576px) { .chart-sm { max-width: 300px; } }
+
+/* Empty state */
+.empty-state { text-align: center; padding: 24px 0; color: var(--muted); }
+.empty-state i { font-size: 2rem; display:block; margin-bottom:.5rem; }
+
+/* Tour highlight */
+.tour-highlight { outline: 2px solid var(--accent); box-shadow: 0 0 0 6px rgba(47,129,247,.15); border-radius: 12px; }
+
+/* Fine borders */
+.border-bottom { border-bottom: 1px solid var(--border) !important; }
